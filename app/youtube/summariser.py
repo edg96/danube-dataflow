@@ -1,14 +1,14 @@
 """
-Module responsible for summarising parliamentary session videos using the Gemini API.
+Module responsible for summarising parliamentary session videos using the Anthropic API.
 
 Functions:
 - summarise_session: Main function to generate a summary of a session video based on its transcript.
-- _generate_gemini_response: Internal function to call the Gemini API with a constructed prompt.
-- _build_user_prompt: Internal function to build the user prompt for Gemini based on video metadata and transcript.
-- _get_system_prompt: Internal function to get the appropriate system prompt for Gemini based on the video body.
+- _generate_anthropic_response: Internal function to call the Anthropic API with a constructed prompt.
+- _build_user_prompt: Internal function to build the user prompt for Anthropic based on the video metadata and transcript.
+- _get_system_prompt: Internal function to get the appropriate system prompt for Anthropic based on the video body.
 - _get_institution_label: Internal function to get the human-readable label of the parliamentary institution based on the video body.
-- _extract_json: Internal function to extract and clean JSON from Gemini's response.
-- _extract_people_mentioned: Internal function to extract the list of political actors mentioned from the Gemini response payload.
+- _extract_json: Internal function to extract and clean JSON from Anthropic's response.
+- _extract_people_mentioned: Internal function to extract the list of political actors mentioned from the Anthropic response payload.
 - _format_political_actor: Internal function to format a political actor's information into a readable string.
 - _as_string_list: Internal function to safely convert a value to a list of strings, filtering out non-string items and empty values.
 """
@@ -20,8 +20,7 @@ from collections.abc import Mapping
 from datetime import datetime, timezone
 from typing import cast
 
-from google import genai
-from google.genai import types
+import anthropic
 
 from app.config import settings
 from app.constants.prompts import CHAMBER_SYSTEM_PROMPT, SENATE_SYSTEM_PROMPT
@@ -34,32 +33,31 @@ JsonObject = dict[str, object]
 
 def summarise_session(video: SessionVideo, transcript: str) -> SessionSummary | None:
     """
-    Summarise a parliamentary session video using the Gemini API.
+    Summarise a parliamentary session video using the Anthropic API.
     """
 
     if not transcript.strip():
         logger.warning("Empty transcript for video %s", video.video_id)
         return None
 
-    if not settings.gemini_api_key:
+    if not settings.anthropic_api_key:
         logger.warning(
-            "Gemini API key is not configured correctly. Summarisation skipped for video %s",
+            "Anthropic API key is not configured correctly. Summarisation skipped for video %s",
             video.video_id,
         )
         return None
 
     try:
-        response = _generate_gemini_response(video, transcript)
+        raw_text = _generate_anthropic_response(video, transcript)
 
-        raw_text = getattr(response, "text", None)
         if not raw_text:
-            logger.warning("Empty Gemini response for video %s", video.video_id)
+            logger.warning("Empty Anthropic response for video %s", video.video_id)
             return None
 
         payload = _extract_json(raw_text)
 
         logger.info(
-            "Gemini JSON keys for video %s: %s",
+            "Anthropic JSON keys for video %s: %s",
             video.video_id,
             list(payload.keys()),
         )
@@ -67,7 +65,7 @@ def summarise_session(video: SessionVideo, transcript: str) -> SessionSummary | 
         summary_text = str(payload.get("summary", "")).strip()
         if not summary_text:
             logger.warning(
-                "Gemini returned JSON without usable 'summary' for video %s. Keys: %s",
+                "Anthropic returned JSON without usable 'summary' for video %s. Keys: %s",
                 video.video_id,
                 list(payload.keys()),
             )
@@ -86,7 +84,7 @@ def summarise_session(video: SessionVideo, transcript: str) -> SessionSummary | 
 
     except json.JSONDecodeError as exc:
         logger.exception(
-            "Gemini returned invalid JSON for video %s: %s",
+            "Anthropic returned invalid JSON for video %s: %s",
             video.video_id,
             exc,
         )
@@ -94,7 +92,7 @@ def summarise_session(video: SessionVideo, transcript: str) -> SessionSummary | 
 
     except ValueError as exc:
         logger.exception(
-            "Gemini returned unusable JSON for video %s: %s",
+            "Anthropic returned unusable JSON for video %s: %s",
             video.video_id,
             exc,
         )
@@ -102,32 +100,43 @@ def summarise_session(video: SessionVideo, transcript: str) -> SessionSummary | 
 
     except Exception as exc:
         logger.exception(
-            "Failed to summarise video %s with Gemini: %s",
+            "Failed to summarise video %s with Anthropic: %s",
             video.video_id,
             exc,
         )
         return None
 
 
-def _generate_gemini_response(video: SessionVideo, transcript: str) -> object:
-    client = genai.Client(api_key=settings.gemini_api_key)
+def _generate_anthropic_response(video: SessionVideo, transcript: str) -> str:
+    client = anthropic.Anthropic(api_key=settings.anthropic_api_key)
 
-    return client.models.generate_content(
-        model=settings.gemini_model,
-        contents=_build_user_prompt(video, transcript),
-        config=types.GenerateContentConfig(
-            temperature=0.2,
-            response_mime_type="application/json",
-        ),
+    response = client.messages.create(
+        model=settings.anthropic_model,
+        max_tokens=4000,
+        temperature=0.2,
+        system=_get_system_prompt(video.body),
+        messages=[
+            {
+                "role": "user",
+                "content": _build_user_prompt(video, transcript),
+            }
+        ],
     )
+
+    text_blocks: list[str] = []
+    for block in response.content:
+        if getattr(block, "type", None) == "text":
+            text = getattr(block, "text", "")
+            if text:
+                text_blocks.append(text)
+
+    return "\n".join(text_blocks).strip()
 
 
 def _build_user_prompt(video: SessionVideo, transcript: str) -> str:
     institution_label = _get_institution_label(video.body)
     session_date_label = (
-        video.session_date.strftime("%d.%m.%Y")
-        if video.session_date
-        else "necunoscută"
+        video.session_date.strftime("%d.%m.%Y") if video.session_date else "necunoscută"
     )
     system_prompt = _get_system_prompt(video.body)
 
@@ -175,6 +184,7 @@ Transcript:
 {transcript}
 """.strip()
 
+
 def _get_system_prompt(body: str) -> str:
     if body == "chamber_of_deputies":
         return CHAMBER_SYSTEM_PROMPT
@@ -205,7 +215,7 @@ def _extract_json(text: str) -> JsonObject:
     loaded = json.loads(cleaned)
 
     if not isinstance(loaded, dict):
-        raise ValueError("Gemini response JSON must be an object.")
+        raise ValueError("Anthropic response JSON must be an object.")
 
     return cast(JsonObject, loaded)
 

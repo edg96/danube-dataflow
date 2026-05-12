@@ -2,7 +2,7 @@
 Module responsible for scraping data about the Senate from the official website of the Romanian Government.
 
 Functions:
-- scrape_senators_data: Scrape data from the official website of the Romanian Government where all the details about 
+- scrape_senators_data: Scrape data from the official website of the Romanian Government where all the details about
     Senate is presented (the list of senators is available on the page as a table).
 - extract_political_party: Extracts the political party from a given HTML card element.
 - capitalize_names: Capitalizes the first letter of each word in a string, while keeping the rest of the letters in lowercase.

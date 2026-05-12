@@ -21,9 +21,7 @@ from app.constants.urls import ASSEMBLYAI_TRANSCRIPT_URL, ASSEMBLYAI_UPLOAD_URL
 try:
     import yt_dlp
 except ImportError as exc:
-    raise RuntimeError(
-        "yt-dlp is not installed. Run: pip install yt-dlp"
-    ) from exc
+    raise RuntimeError("yt-dlp is not installed. Run: pip install yt-dlp") from exc
 
 logger = logging.getLogger(__name__)
 
@@ -31,10 +29,10 @@ logger = logging.getLogger(__name__)
 def transcribe_video(video_id: str) -> Optional[str]:
     """
     Transcribe a YouTube video by downloading its audio, uploading it to AssemblyAI, and requesting a transcript.
-    
+
     Args:
         video_id: The YouTube video ID to be transcribed.
-    
+
     Returns:
         The transcribed text if successful, or None if any step fails.
     """
@@ -57,14 +55,14 @@ def transcribe_video(video_id: str) -> Optional[str]:
 def _download_audio(video_id: str) -> Optional[Path]:
     """
     Download the audio of a YouTube video using yt-dlp and return the path to the downloaded MP3 file.
-    
+
     Args:
         video_id: The YouTube video ID to download.
-    
+
     Returns:
         The Path to the downloaded MP3 file if successful, or None if the download fails.
     """
-    
+
     logger.info("Downloading audio for video %s...", video_id)
 
     output_dir = Path("tmp_audio")
@@ -120,14 +118,14 @@ def _download_audio(video_id: str) -> Optional[Path]:
 def _upload_to_assemblyai(audio_path: Path) -> Optional[str]:
     """
     Upload the audio file to AssemblyAI and return the upload URL for transcription.
-    
+
     Args:
         audio_path: The Path to the local audio file to be uploaded.
-    
+
     Returns:
         The upload URL returned by AssemblyAI if the upload is successful, or None if the upload fails.
     """
-    
+
     logger.info("Uploading audio to AssemblyAI...")
 
     headers = {"authorization": settings.assemblyai_api_key}
@@ -158,14 +156,14 @@ def _upload_to_assemblyai(audio_path: Path) -> Optional[str]:
 def _request_transcript(upload_url: str) -> Optional[str]:
     """
     Request a transcript from AssemblyAI for the uploaded audio file and poll until the transcript is ready.
-    
+
     Args:
         upload_url: The URL of the uploaded audio file returned by AssemblyAI.
-    
+
     Returns:
         The transcribed text if the transcription is successful, or None if the transcription fails or times out.
     """
-    
+
     logger.info("Submitting transcription job to AssemblyAI (language: Romanian)...")
 
     headers = {

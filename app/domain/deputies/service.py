@@ -1,5 +1,5 @@
 """
-Module responsible for the service layer of the deputies domain, orchestrating the scraping of deputies 
+Module responsible for the service layer of the deputies domain, orchestrating the scraping of deputies
 data and its persistence in the PostgreSQL database.
 
 Functions:

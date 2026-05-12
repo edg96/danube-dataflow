@@ -11,7 +11,7 @@ def main() -> None:
     Main function to run the application. For now, it will just print a pretty message.
     """
 
-    print("Hello developer or recruiter! I am up and running!")
+    print("Hello developer or contributor! I am up and running!")
 
 
 if __name__ == "__main__":

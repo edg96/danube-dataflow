@@ -2,9 +2,9 @@
 Module responsible for loading and managing application configuration from environment variables.
 
 Functions:
-- _parse_optional_date: A helper function to parse optional date strings from environment variables, supporting multiple formats 
+- _parse_optional_date: A helper function to parse optional date strings from environment variables, supporting multiple formats
     and returning None if parsing fails or if the input is empty.
-- Settings: A dataclass that encapsulates all configuration settings for the application, with defaults for local development 
+- Settings: A dataclass that encapsulates all configuration settings for the application, with defaults for local development
     and parsing logic for optional date overrides.
 """
 
@@ -15,9 +15,10 @@ from datetime import date, datetime
 
 from dotenv import load_dotenv
 
-from app.constants import DATE_FORMATS, LOCAL_ENVS # type: ignore
+from app.constants.general import DATE_FORMATS, LOCAL_ENVS
 
 load_dotenv()
+
 logger = logging.getLogger(__name__)
 
 
@@ -27,7 +28,7 @@ def _parse_optional_date(value: str | None) -> date | None:
 
     Args:
         value: The date string to parse, or None if not set.
-    
+
     Returns:
         A date object if parsing is successful, or None if the input is None, empty, or cannot be parsed.
     """
@@ -36,10 +37,10 @@ def _parse_optional_date(value: str | None) -> date | None:
         return None
 
     cleaned = value.strip()
-    
-    for fmt in DATE_FORMATS: # type: ignore
+
+    for fmt in DATE_FORMATS:  # type: ignore
         try:
-            return date.fromisoformat(cleaned) if fmt == "%Y-%m-%d" else datetime.strptime(cleaned, fmt).date() # type: ignore
+            return date.fromisoformat(cleaned) if fmt == "%Y-%m-%d" else datetime.strptime(cleaned, fmt).date()  # type: ignore
         except ValueError:
             continue
 
@@ -88,9 +89,8 @@ class Settings:
     youtube_api_key: str = os.getenv("YOUTUBE_API_KEY", "")
 
     # AI summarisation
-    gemini_api_key: str = os.getenv("GEMINI_API_KEY", "")
-    gemini_model: str = os.getenv("GEMINI_MODEL", "gemini-2.5-flash")
-
+    anthropic_api_key: str = os.getenv("ANTHROPIC_API_KEY", "")
+    anthropic_model: str = os.getenv("ANTHROPIC_MODEL", "claude-opus-4-5")
 
     # Transcription — AssemblyAI
     assemblyai_api_key: str = os.getenv("ASSEMBLYAI_API_KEY", "")
@@ -121,5 +121,6 @@ class Settings:
         """
 
         return [e.strip() for e in self.email_recipients.split(",") if e.strip()]
+
 
 settings = Settings()

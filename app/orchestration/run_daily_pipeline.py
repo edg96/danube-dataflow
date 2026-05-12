@@ -55,7 +55,7 @@ def run_all_systems() -> None:
         elapsed = (datetime.now(timezone.utc) - start).total_seconds()
         logger.info("🏁 Daily pipeline finished in %.1f seconds 🏁", elapsed)
         return
-    
+
     logger.info("⏩ Step 3/3: Sending email report...")
     send_daily_report(deputies, senators, summaries)
     logger.info("✅ Sending email pipeline completed")

@@ -1,9 +1,9 @@
 """
-Module responsible for orchestrating the YouTube pipeline, which includes fetching session videos, transcribing 
+Module responsible for orchestrating the YouTube pipeline, which includes fetching session videos, transcribing
 them, summarising the content and storing the results in the database.
 
 Functions:
-- run_youtube_pipeline: Main function to run the YouTube pipeline. This function orchestrates the entire process of fetching session 
+- run_youtube_pipeline: Main function to run the YouTube pipeline. This function orchestrates the entire process of fetching session
     videos, transcribing them, summarising the content and saving the summaries to the database.
 - _ensure_tables: Ensure that the necessary database tables exist before running the pipeline.
 - _default_yesterday: Helper function to calculate yesterday's date in UTC.
@@ -18,7 +18,7 @@ from datetime import datetime, timedelta, timezone
 from pydantic import ValidationError
 from sqlalchemy import text
 
-from app.config import settings 
+from app.config import settings
 from app.db.postgres import engine, get_session
 from app.models.postgres.base import Base
 from app.models.postgres.summary import SessionSummaryModel
@@ -34,14 +34,14 @@ def run_youtube_pipeline() -> list[SessionSummary]:
     """
     Main function to run the YouTube pipeline. This function orchestrates the entire process of fetching session videos,
     transcribing them, summarising the content and saving the summaries to the database.
-    
+
     Returns:
         A list of SessionSummary objects representing the summaries generated for the processed session videos.
     """
-    
-    if not settings.gemini_api_key:
+
+    if not settings.anthropic_api_key:
         logger.warning(
-            "⛔ Gemini API key missing — skipping YouTube pipeline before download/transcription."
+            "⛔ Anthropic API key missing — skipping YouTube pipeline before download/transcription."
         )
         return []
 
@@ -136,7 +136,7 @@ def _ensure_tables() -> None:
     """
     Ensure that the necessary database tables exist before running the pipeline.
     """
-    
+
     Base.metadata.create_all(bind=engine)
 
 
@@ -150,10 +150,10 @@ def _default_yesterday():
 def _already_processed(video_id: str) -> bool:
     """
     Check if a video has already been processed by looking for an existing summary in the database.
-    
+
     Args:
         video_id: The unique identifier of the YouTube video to check.
-    
+
     Returns:
         True if a summary for the video already exists in the database, False otherwise.
     """
@@ -205,11 +205,11 @@ def _fetch_existing_summary(video_id: str) -> SessionSummary | None:
 def _save_summary(summary: SessionSummary) -> None:
     """
     Save a SessionSummary object to the database. If a summary for the same video_id already exists, it will be updated.
-    
+
     Args:
         summary: The SessionSummary object to be saved to the database.
     """
-    
+
     with get_session() as session:
         record = SessionSummaryModel(
             video_id=summary.video_id,

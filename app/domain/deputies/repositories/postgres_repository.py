@@ -1,11 +1,11 @@
 """
-Module responsible for the PostgreSQL repository implementation for managing deputies data. 
-It provides functions to initialize the database tables and save deputy records 
+Module responsible for the PostgreSQL repository implementation for managing deputies data.
+It provides functions to initialize the database tables and save deputy records
 while avoiding duplicates based on specific criteria.
 
 Functions:
 - init_postgres_tables: Create the necessary tables in the PostgreSQL database if they don't already exist.
-- save_deputies_to_postgres: Save a list of DeputyRecord instances to the PostgreSQL database, checking for duplicates 
+- save_deputies_to_postgres: Save a list of DeputyRecord instances to the PostgreSQL database, checking for duplicates
     based on the combination of name, electoral district number and political party before inserting new records.
 """
 

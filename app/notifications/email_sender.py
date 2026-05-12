@@ -1,7 +1,7 @@
 """
 Module responsible for sending the daily parliamentary intelligence report via email.
-This includes building the email subject and HTML body using Jinja2 templates and sending the email using SMTP with the configured settings. 
-The report includes summaries of recent parliamentary sessions and tables of current deputies and senators. 
+This includes building the email subject and HTML body using Jinja2 templates and sending the email using SMTP with the configured settings.
+The report includes summaries of recent parliamentary sessions and tables of current deputies and senators.
 For summaries if none are available, the email will still be sent with a placeholder message indicating that no new sessions were found.
 
 Functions:
@@ -56,6 +56,7 @@ def send_daily_report(
     """
 
     to_list = recipients or settings.recipient_list
+
     if not to_list:
         logger.warning("No email recipients configured — skipping send")
         return
@@ -87,14 +88,15 @@ def send_daily_report(
 
 # Builder functions for email content
 
+
 def _build_subject(summaries: list[SessionSummary]) -> str:
     """
     Build the email subject line, including session dates if available.
-    
+
     Args:
         summaries: List of session summaries to extract dates from for the subject.
-    
-    Returns: 
+
+    Returns:
         A formatted subject string.
     """
 
@@ -114,12 +116,12 @@ def _build_html(
 ) -> str:
     """
     Build the HTML body of the email using Jinja2 templates.
-    
+
     Args:
         deputies: List of deputy records to include in the report.
         senators: List of senator records to include in the report.
         summaries: List of session summaries to include in the report.
-    
+
     Returns:
         A rendered HTML string for the email body.
     """
@@ -127,7 +129,9 @@ def _build_html(
     template = _env.get_template("report.html")
 
     return template.render(
-        generated_at=datetime.now(ZoneInfo("Europe/Bucharest")).strftime("%d %B %Y, %H:%M Romania time"),
+        generated_at=datetime.now(ZoneInfo("Europe/Bucharest")).strftime(
+            "%d %B %Y, %H:%M Romania time"
+        ),
         summaries_html=_render_summaries(summaries),
         deputies_html=_render_members_table(deputies, "Deputați"),
         senators_html=_render_members_table(senators, "Senatori"),
@@ -136,10 +140,11 @@ def _build_html(
 
 # Helpers for building email content
 
+
 def _render_summaries(summaries: list[SessionSummary]) -> str:
     """
     Render the session summaries section of the email, or a placeholder if no summaries are available.
-    
+
     Args:
         summaries: List of session summaries to render.
     Returns:
@@ -165,11 +170,9 @@ def _render_summaries(summaries: list[SessionSummary]) -> str:
             else "Dată necunoscută"
         )
 
-        
         summary_html = _format_summary(summary.summary)
 
-        sections.append(
-            f"""
+        sections.append(f"""
             <div class="summary-card">
 
                 <div style="margin-bottom:18px;">
@@ -211,8 +214,7 @@ def _render_summaries(summaries: list[SessionSummary]) -> str:
                 </div>
 
             </div>
-            """
-        )
+            """)
 
     sections.append("</div>")
     return "".join(sections)
@@ -224,11 +226,11 @@ def _render_members_table(
 ) -> str:
     """
     Render an HTML table for a list of parliamentary members, or a placeholder if the list is empty.
-    
+
     Args:
         records: List of DeputyRecord or SenatorRecord to render in the table.
         label: The label to use in the section header ("Deputați" or "Senatori").
-    
+
     Returns:
         An HTML string representing the members table or a placeholder message if no records are available.
     """
@@ -262,6 +264,7 @@ def _render_members_table(
 
 # Helpers for rendering HTML sections
 
+
 def _format_summary(text: str) -> str:
     """
     Format the summary text by splitting it into paragraphs and wrapping them in <p> tags for HTML rendering.
@@ -272,7 +275,7 @@ def _format_summary(text: str) -> str:
     Returns:
         A formatted HTML string with paragraphs.
     """
-    
+
     paragraphs = [p.strip() for p in text.split("\n") if p.strip()]
     return "".join(f'<p style="margin-bottom:10px;">{p}</p>' for p in paragraphs)
 

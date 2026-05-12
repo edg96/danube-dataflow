@@ -2,7 +2,7 @@
 Module responsible for scraping data about the Chamber of Deputies from the official website of the Romanian Government.
 
 Functions:
-- scrape_deputies_data: Scrape data from the official website of the Romanian Government where all the details about Chamber of 
+- scrape_deputies_data: Scrape data from the official website of the Romanian Government where all the details about Chamber of
     Deputies is presented (the list of deputies is available on the page as a table).
 """
 
